@@ -56,6 +56,22 @@ async function open(browser, url, opts) {
   return { ctx, page };
 }
 
+/* Drags the first favourite into the recipe with the mouse (native drag and drop, as on a desktop) */
+async function dragToRecipe(page, label) {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const from = await page.locator(FIRST_OP).first().boundingBox();
+  const to = await page.locator("#rec-list").boundingBox();
+  await page.mouse.move(from.x + 40, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 80, from.y + from.height / 2 + 5, { steps: 5 });
+  await page.mouse.move(to.x + 120, to.y + 60, { steps: 15 });
+  await page.mouse.up();
+  await page.waitForTimeout(1000);
+  const steps = await page.evaluate(() => [...document.querySelectorAll("#rec-list li.operation")].map((li) => (li.querySelector(".op-title") || {}).textContent || null));
+  check(label, steps.length === 1 && steps[0] === "To Base64" && errors.length === 0, { steps, errors });
+}
+
 async function touchScroll(ctx, page, x, y0, y1) {
   await page.waitForTimeout(800);  // let the layout settle: a swipe right after a tab change is sometimes taken as a tap
   const cdp = await ctx.newCDPSession(page);
@@ -169,6 +185,7 @@ async function touchScroll(ctx, page, x, y0, y1) {
   {
     const { ctx, page } = await open(browser, url, { viewport: { width: 1280, height: 720 } });
     check("no tab bar on desktop", (await page.locator("#cc-m-tabs").count()) === 0);
+    await dragToRecipe(page, "mouse drag from the list builds a complete recipe step");
     await page.click('a[data-target="#download-modal"]');
     await page.waitForTimeout(900);
     check("download dialog says it is a modified version", /This is a modified version of CyberChef/.test(await page.locator("#download-modal").textContent()));

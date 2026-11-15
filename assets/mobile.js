@@ -137,7 +137,10 @@
 
   /* Move up / move down / remove buttons on each recipe operation (there is no drag and drop with a coarse pointer) */
   function decorateRecipeItem(li) {
-    if (li.nodeType !== 1 || !li.matches("li.operation") || li.querySelector(".cc-m-ops")) return;
+    /* Only a finished recipe step is decorated. While an operation is being dragged in from the list it is
+       still a bare stub whose text is the operation's name, which CyberChef reads when the drop ends; extra
+       text there makes the drop fail. Dropped steps are decorated once CyberChef has filled them in. */
+    if (li.nodeType !== 1 || !li.matches("li.operation") || li.querySelector(".cc-m-ops") || !li.querySelector(".op-title")) return;
     var box = document.createElement("span");
     box.className = "cc-m-ops";
     RECIPE_BUTTONS.forEach(function (d) {
@@ -326,9 +329,13 @@
       setupRecipeControls(list);
       if (window.MutationObserver) {
         new MutationObserver(function (recs) {
-          recs.forEach(function (r) { Array.prototype.forEach.call(r.addedNodes, decorateRecipeItem); });
+          recs.forEach(function (r) {
+            Array.prototype.forEach.call(r.addedNodes, decorateRecipeItem);
+            var step = r.target.nodeType === 1 && r.target.closest("li.operation");  /* a step filled in after being dropped */
+            if (step) decorateRecipeItem(step);
+          });
           updateBadge();
-        }).observe(list, { childList: true });
+        }).observe(list, { childList: true, subtree: true });
       }
     }
     updateBadge();
