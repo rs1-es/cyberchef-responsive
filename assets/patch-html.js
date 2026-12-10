@@ -3,6 +3,7 @@
  * Injects the responsive layer into CyberChef HTML files. Idempotent: running it twice is harmless.
  *
  * Usage: node patch-html.js <mobile.css> <mobile.js> <breakpoint-px> <title> <contact> <file.html>...
+ * Optional environment variable DONATE_URL: adds a "Donate" link to the top bar.
  *
  * It is used twice: on the source template (src/web/html/index.html, before building) and on the
  * built index.html (to make sure the minifier did not drop anything). Both forms are handled: the
@@ -29,6 +30,12 @@ if (!title || UNSAFE.test(title)) {
 }
 if (contact && UNSAFE.test(contact)) {
   console.error("Invalid contact: " + JSON.stringify(contact));
+  process.exit(1);
+}
+
+const donateUrl = process.env.DONATE_URL || "";
+if (donateUrl && (!/^https:\/\/\S+$/.test(donateUrl) || UNSAFE.test(donateUrl))) {
+  console.error("Invalid donate URL: " + JSON.stringify(donateUrl));
   process.exit(1);
 }
 
@@ -118,6 +125,19 @@ for (const file of files) {
     if (!html.includes(n.marker) && n.re.test(html)) {
       html = html.replace(n.re, (all) => all + n.html);
       changed = true;
+    }
+  }
+
+  /* Optional donate link, just before "Options" in the top bar */
+  if (donateUrl && !/id=["']?cc-donate/.test(html)) {
+    const options = /<a\b[^<>]*?\bid=["']?options\b/i;
+    if (options.test(html)) {
+      const link = '<a href="' + donateUrl + '" id="cc-donate" target="_blank" rel="noopener" aria-label="Donate" title="Donate">' +
+        'Donate <i class="material-icons">favorite</i></a>\n';
+      html = html.replace(options, (all) => link + all);
+      changed = true;
+    } else {
+      console.error("   ! the top bar has no #options link; donate link not added to " + file);
     }
   }
 

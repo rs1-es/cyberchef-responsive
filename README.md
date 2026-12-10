@@ -79,6 +79,7 @@ Pin `--ref` to a CyberChef tag (as above) for reproducible builds; the default i
 | `--breakpoint PX` | Maximum width for the mobile layout (default: `900`) |
 | `--title TEXT` | Page title (default: `CyberChef Responsive`) |
 | `--contact TEXT` | Where to report problems of *your* build (URL, email or text), shown in *About / Support > Report a bug*. Without it the notice just tells users not to report them to GCHQ. |
+| `--donate URL` | Add a *Donate* link (heart icon) to the top bar. Off by default, so other people's builds do not show it. |
 | `--profile`, `--region` | AWS CLI profile / region |
 | `--cloudfront ID` | Invalidate this CloudFront distribution after deploying |
 | `--website` | Configure the bucket as a static website |

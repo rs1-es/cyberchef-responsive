@@ -31,6 +31,7 @@ S3_PREFIX="${S3_PREFIX:-}"                        # folder inside the bucket (op
 MOBILE_BREAKPOINT="${MOBILE_BREAKPOINT:-900}"     # width (px) below which the mobile layout is used
 SITE_TITLE="${SITE_TITLE:-CyberChef Responsive}"  # page title (the original is "CyberChef")
 CONTACT="${CONTACT:-}"                            # shown in the "Report a bug" notice (URL, email or text)
+DONATE_URL="${DONATE_URL:-}"                      # adds a "Donate" link to the top bar (empty: no link)
 CLOUDFRONT_DISTRIBUTION_ID="${CLOUDFRONT_DISTRIBUTION_ID:-}"
 CONFIGURE_WEBSITE="${CONFIGURE_WEBSITE:-false}"   # enable static website hosting on the bucket
 S3_DELETE="${S3_DELETE:-true}"                    # delete from the bucket what is no longer in the build
@@ -63,6 +64,7 @@ Options:
   --title TEXT           Page title (default: "CyberChef Responsive")
   --contact TEXT         Where to report problems of this modified build: a URL, an email
                          address or plain text. Shown in About / Support > Report a bug.
+  --donate URL           Add a "Donate" link to the top bar pointing to this https URL (default: none)
   --profile PROFILE      AWS CLI profile to use
   --region REGION        AWS region
   --cloudfront ID        Invalidate this CloudFront distribution after deploying
@@ -74,7 +76,7 @@ Options:
   -h, --help             Show this help
 
 Equivalent environment variables: S3_BUCKET, S3_PREFIX, CYBERCHEF_REF, WORK_DIR,
-MOBILE_BREAKPOINT, SITE_TITLE, CONTACT, CLOUDFRONT_DISTRIBUTION_ID, CONFIGURE_WEBSITE,
+MOBILE_BREAKPOINT, SITE_TITLE, CONTACT, DONATE_URL, CLOUDFRONT_DISTRIBUTION_ID, CONFIGURE_WEBSITE,
 S3_DELETE, ASSUME_YES, SKIP_DEPLOY, DRY_RUN, AWS_PROFILE, AWS_REGION.
 EOF
 }
@@ -91,6 +93,7 @@ parse_args() {
       --breakpoint)  need_arg "$@"; MOBILE_BREAKPOINT="$2"; shift 2 ;;
       --title)       need_arg "$@"; SITE_TITLE="$2"; shift 2 ;;
       --contact)     need_arg "$@"; CONTACT="$2"; shift 2 ;;
+      --donate)      need_arg "$@"; DONATE_URL="$2"; shift 2 ;;
       --profile)     need_arg "$@"; export AWS_PROFILE="$2"; shift 2 ;;
       --region)      need_arg "$@"; export AWS_REGION="$2" AWS_DEFAULT_REGION="$2"; shift 2 ;;
       --cloudfront)  need_arg "$@"; CLOUDFRONT_DISTRIBUTION_ID="$2"; shift 2 ;;
@@ -123,6 +126,8 @@ check_requirements() {
     || die "--title cannot be empty or contain < > & \" \\ or \${"
   [[ "$CONTACT" != *[\<\>\&\"\\]* && "$CONTACT" != *'${'* ]] \
     || die "--contact cannot contain < > & \" \\ or \${"
+  [[ -z "$DONATE_URL" || ( "$DONATE_URL" =~ ^https://[^[:space:]]+$ && "$DONATE_URL" != *[\<\>\&\"\\]* && "$DONATE_URL" != *'${'* ) ]] \
+    || die "--donate must be an https URL without < > & \" \\ or \${"
 
   if [[ "$SKIP_DEPLOY" != true ]]; then
     command -v aws >/dev/null 2>&1 || die "AWS CLI ('aws') not found. Install it or use --skip-deploy"
@@ -181,7 +186,7 @@ setup_node() {
 # ----------------------------- 2. Responsive layer ---------------------------
 # Runs the HTML patcher (assets/patch-html.js) on the given files. Idempotent.
 patch_html() {
-  node "$ASSETS_DIR/patch-html.js" "$ASSETS_DIR/mobile.css" "$ASSETS_DIR/mobile.js" \
+  DONATE_URL="$DONATE_URL" node "$ASSETS_DIR/patch-html.js" "$ASSETS_DIR/mobile.css" "$ASSETS_DIR/mobile.js" \
        "$MOBILE_BREAKPOINT" "$SITE_TITLE" "$CONTACT" "$@"
 }
 
@@ -233,6 +238,9 @@ verify_build() {
   for m in cc-modified-notice cc-modified-about cc-modified-bug; do
     grep -q "$m" "$index" || die "The build does not contain the modified-version notice ($m)"
   done
+  if [[ -n "$DONATE_URL" ]]; then
+    grep -q "cc-donate" "$index" || die "The build does not contain the donate link"
+  fi
   ok "Responsive layer present in the build"
 }
 

@@ -92,6 +92,8 @@ body.cc-mobile #banner i { padding-right: 0; padding-left: 3px; }
 body.cc-mobile #banner #options { margin-left: 6px; }
 body.cc-mobile #banner #support { font-size: 0; }          /* icon only, saves width */
 body.cc-mobile #banner #support i { font-size: 20px; }
+body.cc-mobile #banner #cc-donate { font-size: 0; }
+body.cc-mobile #banner #cc-donate i { font-size: 18px; }
 
 /* Bigger touch targets */
 body.cc-mobile .op-list li.operation { padding-top: 10px; padding-bottom: 10px; }
@@ -175,3 +177,13 @@ body.cc-touch li.operation.cc-m-added { animation: cc-m-added .6s ease-out; }
 }
 #cc-m-toast.show { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { #cc-m-toast { transition: none; } }
+
+/* Optional donate link (--donate). Keeps both sides of the top bar on one line, and shows only the heart
+   when there is not much room. */
+body:not(.cc-mobile) #banner:has(#cc-donate) { flex-wrap: nowrap; }
+body:not(.cc-mobile) #banner:has(#cc-donate) > .col { flex: 1 1 0; width: auto; min-width: max-content; white-space: nowrap; }
+body:not(.cc-mobile) #banner:has(#cc-donate) > #notice-wrapper { flex: 0 1 50%; min-width: 0; overflow: hidden; white-space: nowrap; }
+@media (max-width: 1199px) {
+  body:not(.cc-mobile) #banner #cc-donate { display: inline-block; vertical-align: middle; line-height: 1; font-size: 0; }
+  body:not(.cc-mobile) #banner #cc-donate i { vertical-align: middle; font-size: 18px; }
+}
